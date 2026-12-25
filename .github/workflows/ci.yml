@@ -1,0 +1,28 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: Demo run (exit code 1 is expected: the sample data has deliberate problems)
+        shell: bash
+        run: |
+          python scripts/make_sample_data.py demo
+          set +e
+          python -m rpa --workdir demo --run-date 2026-12-24
+          code=$?
+          echo "exit code: $code"
+          test "$code" = "1"
+          test -f demo/reports/reconciliation_2026-12-24.xlsx
